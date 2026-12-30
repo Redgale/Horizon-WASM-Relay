@@ -8,6 +8,8 @@
 //!
 //! While both are there, binary messages go from one to the other unchanged and in order. Text
 //! messages from players are ignored. The relay knows nothing about the game.
+//!
+//! The Cuphead web port uses the same rooms on `/cuphead/...`, with its own `Rooms`.
 
 use crate::{json_error, new_code, normalize_code, Ws, PING_EVERY};
 use futures_util::{SinkExt, StreamExt};
@@ -268,6 +270,30 @@ mod tests {
         drop(host);
         assert!(next(&mut friend).await.is_none());
         assert!(text(&mut open(format!("join/{code}")).await).await.contains("no game"));
+    }
+
+    #[tokio::test]
+    async fn cuphead_plays_the_same_way_with_its_own_codes() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = listener.local_addr().unwrap();
+        tokio::spawn(crate::run(listener));
+        let open = |path: String| async move {
+            connect_async(format!("ws://{at}/{path}")).await.unwrap().0
+        };
+
+        let mut host = open("cuphead/host".into()).await;
+        let code = text(&mut host).await.split('"').nth(3).unwrap().to_owned();
+        assert!(text(&mut open(format!("escapists/join/{code}")).await).await.contains("no game"));
+
+        let mut friend = open(format!("cuphead/join/{code}")).await;
+        assert_eq!(text(&mut friend).await, "{\"ok\":true}");
+        assert_eq!(text(&mut host).await, "{\"peer\":true}");
+        host.send(Message::binary(vec![1, 2])).await.unwrap();
+        friend.send(Message::binary(vec![3])).await.unwrap();
+        assert_eq!(next(&mut friend).await.unwrap(), Message::binary(vec![1, 2]));
+        assert_eq!(next(&mut host).await.unwrap(), Message::binary(vec![3]));
+
+        assert!(text(&mut open("cuphead/elsewhere".into()).await).await.contains("unknown path"));
     }
 
     #[test]

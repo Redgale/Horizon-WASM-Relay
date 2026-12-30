@@ -43,6 +43,12 @@ Two-player online for the Escapists 2 web port (`src/escapists.rs`), with its ow
 their binary messages to each other unchanged. If the friend drops out they can rejoin with the same code;
 when the host leaves, the code ends.
 
+## Cuphead (`/cuphead/...`, same port)
+
+Two-player online for the Cuphead web port. It works exactly like the Escapists 2 routes above
+(`/cuphead/host`, `/cuphead/join/CODE`) and shares their code, but keeps its own rooms, so a code from one
+game never opens the other.
+
 ## Run it
 
 ```sh
