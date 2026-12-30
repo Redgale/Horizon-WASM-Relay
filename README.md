@@ -36,6 +36,13 @@ In the page: **Online** tab → **Go online**. The relay's address is baked into
 A game is lost if a player's connection drops (there is no reconnect): the other player is told and
 can claim the win.
 
+## Escapists 2 (`/escapists/...`, same port)
+
+Two-player online for the Escapists 2 web port (`src/escapists.rs`), with its own state. The host opens
+`/escapists/host` and gets a code; the friend opens `/escapists/join/CODE`. From then on the relay passes
+their binary messages to each other unchanged. If the friend drops out they can rejoin with the same code;
+when the host leaves, the code ends.
+
 ## Run it
 
 ```sh

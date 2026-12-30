@@ -12,10 +12,12 @@
 //! `$PORT` (8000 when unset), as Koyeb and most hosts set it; TLS is the host's (`wss://`).
 //!
 //! The same port also carries the chess lobby, on `GET /chess` (see `chess.rs`). It is a separate
-//! module with its own state; the three routes above work exactly as before. A plain (non
+//! module with its own state; the three routes above work exactly as before. So does the Escapists 2
+//! web port's two-player online, on `/escapists/...` (see `escapists.rs`). A plain (non
 //! WebSocket) `GET` answers `200 ok`, for hosts that health-check over HTTP.
 
 mod chess;
+mod escapists;
 
 use futures_util::{SinkExt, StreamExt};
 use std::{
@@ -66,6 +68,7 @@ struct Host {
 struct Relay {
     hosts: Mutex<HashMap<String, Host>>,
     lobby: Arc<chess::Lobby>,
+    escapists: Arc<escapists::Rooms>,
 }
 
 /// A code as typed: case, spaces and dashes don't matter, O reads as 0, I and L as 1.
@@ -101,6 +104,7 @@ enum Route {
     Join(String),
     Accept(String, u32),
     Chess,
+    Escapists(escapists::Route),
     Unknown,
 }
 
@@ -109,6 +113,7 @@ fn route(path: &str) -> Route {
     match parts.as_slice() {
         ["host"] => Route::Host,
         ["chess"] => Route::Chess,
+        ["escapists", rest @ ..] => escapists::route(rest).map_or(Route::Unknown, Route::Escapists),
         ["join", code] => Route::Join(normalize_code(code)),
         ["accept", code, n] => match n.parse() {
             Ok(n) => Route::Accept(normalize_code(code), n),
@@ -160,6 +165,7 @@ async fn serve(relay: Arc<Relay>, mut stream: TcpStream) {
         Route::Join(code) => join(relay, ws, code).await,
         Route::Accept(code, n) => accept(relay, ws, code, n),
         Route::Chess => chess::handle(relay.lobby.clone(), ws, page_url).await,
+        Route::Escapists(route) => escapists::handle(relay.escapists.clone(), ws, route).await,
         Route::Unknown => {
             let mut ws = ws;
             let _ = ws.send(json_error("unknown path")).await;
