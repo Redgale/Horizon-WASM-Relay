@@ -13,9 +13,9 @@
 //!
 //! The same port also carries the chess lobby, on `GET /chess` (see `chess.rs`). It is a separate
 //! module with its own state; the three routes above work exactly as before. So does the Escapists 2
-//! web port's two-player online, on `/escapists/...` (see `escapists.rs`), and the Cuphead web
-//! port's, on `/cuphead/...`: the same kind of rooms, kept apart. A plain (non
-//! WebSocket) `GET` answers `200 ok`, for hosts that health-check over HTTP.
+//! web port's two-player online, on `/escapists/...` (see `escapists.rs`), and those of the Cuphead
+//! and Enter the Gungeon web ports, on `/cuphead/...` and `/gungeon/...`: the same kind of rooms,
+//! kept apart. A plain (non WebSocket) `GET` answers `200 ok`, for hosts that health-check over HTTP.
 
 mod chess;
 mod escapists;
@@ -72,6 +72,7 @@ struct Relay {
     escapists: Arc<escapists::Rooms>,
     /// Same rules as `escapists`, but its own codes.
     cuphead: Arc<escapists::Rooms>,
+    gungeon: Arc<escapists::Rooms>,
 }
 
 /// A code as typed: case, spaces and dashes don't matter, O reads as 0, I and L as 1.
@@ -109,6 +110,7 @@ enum Route {
     Chess,
     Escapists(escapists::Route),
     Cuphead(escapists::Route),
+    Gungeon(escapists::Route),
     Unknown,
 }
 
@@ -119,6 +121,7 @@ fn route(path: &str) -> Route {
         ["chess"] => Route::Chess,
         ["escapists", rest @ ..] => escapists::route(rest).map_or(Route::Unknown, Route::Escapists),
         ["cuphead", rest @ ..] => escapists::route(rest).map_or(Route::Unknown, Route::Cuphead),
+        ["gungeon", rest @ ..] => escapists::route(rest).map_or(Route::Unknown, Route::Gungeon),
         ["join", code] => Route::Join(normalize_code(code)),
         ["accept", code, n] => match n.parse() {
             Ok(n) => Route::Accept(normalize_code(code), n),
@@ -172,6 +175,7 @@ async fn serve(relay: Arc<Relay>, mut stream: TcpStream) {
         Route::Chess => chess::handle(relay.lobby.clone(), ws, page_url).await,
         Route::Escapists(route) => escapists::handle(relay.escapists.clone(), ws, route).await,
         Route::Cuphead(route) => escapists::handle(relay.cuphead.clone(), ws, route).await,
+        Route::Gungeon(route) => escapists::handle(relay.gungeon.clone(), ws, route).await,
         Route::Unknown => {
             let mut ws = ws;
             let _ = ws.send(json_error("unknown path")).await;

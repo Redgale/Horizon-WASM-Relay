@@ -49,6 +49,13 @@ Two-player online for the Cuphead web port. It works exactly like the Escapists 
 (`/cuphead/host`, `/cuphead/join/CODE`) and shares their code, but keeps its own rooms, so a code from one
 game never opens the other.
 
+## Enter the Gungeon (`/gungeon/...`, same port)
+
+Two-player online for the Enter the Gungeon web port: again the Escapists 2 routes (`/gungeon/host`,
+`/gungeon/join/CODE`) with rooms of their own. The host's page sends picture and sound, the friend's page
+sends its controls. Two players on the same network connect to each other directly after meeting here, and
+then hardly use the relay; otherwise expect about 3 Mbit/s through it per game.
+
 ## Run it
 
 ```sh
